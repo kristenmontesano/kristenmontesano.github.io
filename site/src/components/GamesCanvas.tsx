@@ -77,11 +77,16 @@ type CoverItem = {
   kind: "game" | "book";
 };
 
-function gameCover(id: string, title: string, src?: string): CoverItem {
+function gameCover(
+  id: string,
+  title: string,
+  src?: string,
+  href?: string,
+): CoverItem {
   return {
     id,
     title,
-    href: `https://store.steampowered.com/app/${id}/`,
+    href: href ?? `https://store.steampowered.com/app/${id}/`,
     src:
       src ??
       `https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/library_600x900.jpg`,
@@ -100,41 +105,55 @@ function bookCover(id: string, title: string, href: string, file: string): Cover
 }
 
 const covers: CoverItem[] = [
-  gameCover("1174180", "Red Dead Redemption 2"),
-  gameCover("2000120", "Time Flies"),
-  gameCover("1456880", "ElecHead"),
-  gameCover("1663850", "Replaced"),
-  gameCover(
-    "3760370",
-    "Kick",
-    "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/3760370/5e0238f29c105ffe87edabb481c24086654a98f7/library_600x900_2x.jpg",
-  ),
   gameCover(
     "2364580",
     "Titanium Court",
     "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2364580/ec1d62906afd236b57d69e2cf24bd4b80a08ffeb/library_capsule_2x.jpg",
   ),
-  gameCover("414340", "Hellblade: Senua's Sacrifice"),
-  bookCover(
-    "book-gentleman-moscow",
-    "A Gentleman in Moscow",
-    "https://www.goodreads.com/book/show/34066798-a-gentleman-in-moscow",
-    "A Gentleman in Moscow.jpg",
+  gameCover("1663850", "Replaced"),
+  gameCover(
+    "gta-6",
+    "GTA 6",
+    `/images/${encodeURIComponent("GTA 6.jpg")}`,
+    "https://www.rockstargames.com/VI/",
   ),
   bookCover(
-    "book-midnight-library",
-    "The Midnight Library",
-    "https://www.goodreads.com/book/show/52578297-the-midnight-library",
-    "The Midnight Library.jpg",
+    "book-comfort-me-with-apples",
+    "Comfort Me with Apples",
+    "https://www.goodreads.com/book/show/56179382-comfort-me-with-apples",
+    "Comfort Me with Apples.jpg",
   ),
   bookCover(
-    "book-tender-hearts",
-    "The Road to Tender Hearts",
-    "https://www.goodreads.com/book/show/218460347-the-road-to-tender-hearts",
-    "The Road to Tender Hearts.jpg",
+    "book-atmosphere",
+    "Atmosphere",
+    "https://www.goodreads.com/book/show/220817728-atmosphere",
+    "Atmosphere.jpg",
+  ),
+  bookCover(
+    "book-fox-8",
+    "Fox 8",
+    "https://www.goodreads.com/book/show/17620753-fox-8",
+    "Fox 8.jpg",
+  ),
+  bookCover(
+    "book-whistler",
+    "Whistler",
+    "https://www.goodreads.com/book/show/242693052-whistler",
+    "Whistler.jpg",
+  ),
+  bookCover(
+    "book-course-of-love",
+    "The Course of Love",
+    "https://www.goodreads.com/book/show/27845690-the-course-of-love",
+    "The Course of Love.jpg",
+  ),
+  bookCover(
+    "book-cleopatra",
+    "Cleopatra",
+    "https://www.goodreads.com/book/show/234943561-cleopatra",
+    "Cleopatra.jpg",
   ),
 ];
-
 function coverById(id: string) {
   return covers.find((cover) => cover.id === id);
 }
@@ -822,7 +841,11 @@ export function GamesCanvas() {
           <li key={cover.id}>
             <a href={cover.href} target="_blank" rel="noreferrer">
               {cover.title}
-              {cover.kind === "game" ? " on Steam" : " on Goodreads"}
+              {cover.kind === "book"
+                ? " on Goodreads"
+                : cover.href.includes("steampowered.com")
+                  ? " on Steam"
+                  : ""}
             </a>
           </li>
         ))}

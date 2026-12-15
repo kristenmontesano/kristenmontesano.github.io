@@ -10,7 +10,7 @@ import {
   type CordPoint,
 } from "./headphoneTangleSim";
 
-const ROUND_SECONDS = 20;
+const ROUND_SECONDS = 10;
 const STEP_MS = 1000 / 60;
 
 const C = {
@@ -631,7 +631,7 @@ export function HeadphoneTangleGame() {
                 <p className="tangle-card-copy">
                   Drag the earbuds, the jack, or any bit of cord. Whatever
                   you’re holding goes over. Make as many crossings as you can in
-                  20 seconds.
+                  10 seconds.
                 </p>
                 <button
                   type="button"

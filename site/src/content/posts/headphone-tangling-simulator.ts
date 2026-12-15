@@ -18,7 +18,7 @@ export const headphoneTanglingSimulator: Post = {
     {
       type: "paragraph",
       text: [
-        "Grab the earbuds, the jack, or any bit of cord and drag it around the pocket. You’ve got *20 seconds* to make as many tangles in the cable as you can. Go forth and ruin a perfectly good pair of headphones.",
+        "Grab the earbuds, the jack, or any bit of cord and drag it around the pocket. You’ve got *10 seconds* to make as many tangles in the cable as you can. Go forth and ruin a perfectly good pair of headphones.",
       ],
     },
     {
