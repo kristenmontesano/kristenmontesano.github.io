@@ -10,6 +10,8 @@ import {
   starsFor,
   type CordPoint,
 } from "./headphoneTangleSim";
+import { ExitFullPage } from "./ExitFullPage";
+import { useFullPage } from "./useFullPage";
 
 const ROUND_SECONDS = 10;
 const STEP_MS = 1000 / 60;
@@ -33,7 +35,7 @@ type Mode = "ready" | "playing" | "done";
 
 type Hud = { mode: Mode; secs: number; tangles: number; stars: number };
 
-type Api = { start: () => void; resize: () => void };
+type Api = { start: () => void; stop: () => void; resize: () => void };
 
 type Pop = { x: number; y: number; born: number; gain: number };
 
@@ -456,8 +458,23 @@ function makeSketch(
       return { width, height: Math.round((width * WORLD_H) / WORLD_W) };
     };
 
+    const stop = () => {
+      if (mode !== "playing") return;
+      sim.releaseAll();
+      sim.reset();
+      pops = [];
+      speeches = [];
+      scored = 0;
+      elapsed = 0;
+      mode = "ready";
+      if (canvasEl) canvasEl.style.cursor = "";
+      setTouchAction();
+      publish();
+    };
+
     const api: Api = {
       start,
+      stop,
       resize: () => {
         if (!ready) return;
         const { width, height } = sizeForHost();
@@ -611,6 +628,7 @@ export function HeadphoneTangleGame() {
   const hostRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const apiRef = useRef<Api | null>(null);
+  const [full, setFull] = useState(false);
   const [hud, setHud] = useState<Hud>({
     mode: "ready",
     secs: ROUND_SECONDS,
@@ -635,10 +653,24 @@ export function HeadphoneTangleGame() {
     };
   }, []);
 
+  const exitFull = () => {
+    apiRef.current?.stop();
+    setFull(false);
+  };
+  useFullPage(full, exitFull);
+
+  const play = () => {
+    setFull(true);
+    apiRef.current?.start();
+  };
+
   const hurry = hud.mode === "playing" && hud.secs <= 5;
 
   return (
-    <section className="tangle" aria-label="Headphone Tangling Simulator">
+    <section
+      className={`tangle${full ? " game-full" : ""}`}
+      aria-label="Headphone Tangling Simulator"
+    >
       <div className="tangle-frame">
         <div className="tangle-hud">
           <span className="tangle-pill tangle-count">
@@ -649,6 +681,7 @@ export function HeadphoneTangleGame() {
           >
             {hud.secs}s
           </span>
+          {full ? <ExitFullPage onExit={exitFull} /> : null}
         </div>
         <div className="tangle-bar" aria-hidden="true">
           <div ref={barRef} className="tangle-bar-fill" />
@@ -668,7 +701,7 @@ export function HeadphoneTangleGame() {
                 <button
                   type="button"
                   className="tangle-button"
-                  onClick={() => apiRef.current?.start()}
+                  onClick={play}
                 >
                   Start
                 </button>
@@ -701,7 +734,7 @@ export function HeadphoneTangleGame() {
             <button
               type="button"
               className="tangle-button"
-              onClick={() => apiRef.current?.start()}
+              onClick={play}
             >
               Play again
             </button>

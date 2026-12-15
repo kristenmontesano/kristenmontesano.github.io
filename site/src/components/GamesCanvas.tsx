@@ -26,7 +26,7 @@ void main() {
   vec2 focus = (u_galaxy - 0.5) * vec2(u_resolution.x / u_resolution.y, 1.0);
   vec2 q = p - focus;
   float r = length(q);
-  float glass = 0.32 * u_fit;
+  float glass = 0.36 * u_fit;
   float lens = (1.0 - smoothstep(glass - 0.024, glass - 0.007, r)) * u_hasImage;
   if (u_hasImage > 0.5) {
     vec3 hidden = texture2D(u_hidden, vec2(uv.x, 1.0 - uv.y)).rgb;
@@ -434,7 +434,7 @@ function compileShader(
   return shader;
 }
 
-const GLASS_RADIUS = 0.32;
+const GLASS_RADIUS = 0.36;
 const HINT_DELAY = 5000;
 // Fraction of the glass radius. Puts the lens center above the thumb.
 const TOUCH_LIFT = 0.46;
@@ -443,8 +443,8 @@ function glassFit(cssWidth: number, cssHeight: number) {
   const radius = GLASS_RADIUS * cssHeight;
   const maxRadius =
     cssWidth < 720
-      ? Math.min(cssWidth * 0.5, cssHeight * 0.36)
-      : Math.min(cssWidth * 0.4, cssHeight * 0.36);
+      ? Math.min(cssWidth * 0.56, cssHeight * 0.4)
+      : Math.min(cssWidth * 0.45, cssHeight * 0.4);
   return Math.min(1, maxRadius / Math.max(radius, 1));
 }
 

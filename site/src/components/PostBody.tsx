@@ -1,8 +1,11 @@
 import { lazy, Suspense, type ReactNode } from "react";
-import type { Block, PostImage, StoreLink, TextPart } from "../content/types";
+import type { Block, MinigameId, PostImage, StoreLink, TextPart } from "../content/types";
 
 const HeadphoneTangleGame = lazy(() =>
   import("./HeadphoneTangleGame").then((m) => ({ default: m.HeadphoneTangleGame })),
+);
+const BugWalkGame = lazy(() =>
+  import("./BugWalkGame").then((m) => ({ default: m.BugWalkGame })),
 );
 
 function ExternalLink({
@@ -96,8 +99,14 @@ function PostFigure({ image }: { image: PostImage }) {
   );
 }
 
-function Minigame({ id }: { id: string }) {
-  if (id !== "headphone-tangling") return null;
+function Minigame({ id }: { id: MinigameId }) {
+  if (id === "bug-walk") {
+    return (
+      <Suspense fallback={<div className="bug bug-loading" />}>
+        <BugWalkGame />
+      </Suspense>
+    );
+  }
   return (
     <Suspense fallback={<div className="tangle tangle-loading" />}>
       <HeadphoneTangleGame />

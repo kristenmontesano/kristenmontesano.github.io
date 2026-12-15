@@ -28,8 +28,8 @@ void main() {
   vec2 q = p - focus;
   float r = length(q);
 
-  float outerR = 0.42 * u_glass;
-  float innerR = 0.392 * u_glass;
+  float outerR = 0.36 * u_glass;
+  float innerR = 0.336 * u_glass;
   float aa = 0.0032;
 
   if (u_hasImage > 0.5) {
@@ -89,11 +89,11 @@ type BlockLayout = {
 };
 
 function glassScale(cssWidth: number, cssHeight: number) {
-  const outerRadius = 0.42 * cssHeight;
+  const outerRadius = 0.36 * cssHeight;
   const maxRadius =
     cssWidth < 720
-      ? Math.min(cssWidth * 0.48, cssHeight * 0.4)
-      : Math.min(cssWidth * 0.5, cssHeight * 0.46);
+      ? Math.min(cssWidth * 0.41, cssHeight * 0.34)
+      : Math.min(cssWidth * 0.43, cssHeight * 0.4);
   return Math.min(1, maxRadius / Math.max(outerRadius, 1));
 }
 
@@ -121,7 +121,7 @@ function layoutBlock(
   scale: number,
   topInset: number,
 ): BlockLayout {
-  const lensDiameter = height * 0.784 * scale;
+  const lensDiameter = height * 0.672 * scale;
   // Desktop: keep a short measure so lines stack instead of spanning the screen.
   const maxWidth =
     width < 720 ? width * 0.82 : Math.min(width * 0.55, height * 0.62);
@@ -294,7 +294,7 @@ function makeTexture(gl: WebGLRenderingContext) {
   return texture;
 }
 
-const GLASS_OUTER = 0.42;
+const GLASS_OUTER = 0.36;
 const HINT_DELAY = 5000;
 // Fraction of the glass radius. Puts the lens center above the thumb.
 const TOUCH_LIFT = 0.4;

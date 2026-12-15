@@ -32,7 +32,7 @@ export type ImageBlock = {
   image: PostImage;
 };
 
-export type MinigameId = "headphone-tangling";
+export type MinigameId = "headphone-tangling" | "bug-walk";
 
 export type MinigameBlock = {
   type: "minigame";

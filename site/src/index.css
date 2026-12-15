@@ -798,6 +798,348 @@ nav a[aria-current="page"] {
   }
 }
 
+html.is-game-fullpage,
+html.is-game-fullpage body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* Full-page play fills the viewport below the site header; the frame is sized so it
+   (plus HUD and results) fits the remaining height. */
+.game-full {
+  --game-chrome: calc(var(--header-h) + 11rem);
+  position: fixed;
+  z-index: 100;
+  inset: var(--header-h) 0 0;
+  display: flex;
+  align-items: safe center;
+  justify-content: center;
+  padding:
+    1rem
+    max(1rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom))
+    max(1rem, env(safe-area-inset-left));
+  background-color: var(--field-warm);
+  background-image: radial-gradient(circle, var(--dot-pink) 0.9px, transparent 1.3px);
+  background-size: 20px 20px;
+  touch-action: none;
+}
+
+.tangle.game-full {
+  --game-aspect: 1.3043;
+  margin: 0;
+}
+
+.bug.game-full {
+  --game-aspect: 1.3333;
+  --game-chrome: calc(var(--header-h) + 14rem);
+  margin: 0;
+}
+
+.game-full > .tangle-frame,
+.game-full > .bug-frame {
+  width: min(100%, 70rem, calc((100vh - var(--game-chrome)) * var(--game-aspect)));
+  width: min(100%, 70rem, calc((100dvh - var(--game-chrome)) * var(--game-aspect)));
+  min-width: 15rem;
+}
+
+.game-full .tangle-count {
+  margin-right: auto;
+}
+
+.game-exit {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #2b1d22;
+  color: #fff8f0;
+  cursor: pointer;
+}
+
+/* Keeps a 44px tap target around the pill-sized button. */
+.game-exit::after {
+  content: "";
+  position: absolute;
+  inset: -0.4rem;
+}
+
+.game-exit:hover {
+  background: #ff3f8e;
+}
+
+.game-exit:focus-visible {
+  outline: 2px solid #2b1d22;
+  outline-offset: 3px;
+}
+
+@media (max-width: 720px) {
+  .game-full {
+    --game-chrome: calc(var(--header-h) + 15.5rem);
+  }
+
+  .bug.game-full {
+    --game-chrome: calc(var(--header-h) + 20rem);
+  }
+}
+
+.bug {
+  margin: 1.5rem 0 0.4rem;
+}
+
+.bug-loading {
+  aspect-ratio: 720 / 610;
+  background: #9fdc7c;
+  border-radius: 14px;
+}
+
+.bug-frame {
+  overflow: hidden;
+  background: #9fdc7c;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.bug-hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  padding: 0.6rem 0.7rem 0.55rem;
+}
+
+.bug-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: 0.2rem 0.8rem;
+  border-radius: 999px;
+  font-family: "Syne", sans-serif;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: #fff8f0;
+  white-space: nowrap;
+}
+
+.bug-count {
+  margin-right: auto;
+  background: #ff3f8e;
+}
+
+.bug-best-pill {
+  background: #fff8f0;
+  color: #2b1d22;
+}
+
+.post-body .bug-tip {
+  margin: 0;
+  padding: 0 0.9rem 0.85rem;
+  color: #2b1d22;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.bug-tip kbd {
+  display: inline-block;
+  min-width: 1.5em;
+  padding: 0 0.3em;
+  border-radius: 6px;
+  background: #fff8f0;
+  box-shadow: 0 2px 0 rgba(43, 29, 34, 0.25);
+  font-family: "Syne", sans-serif;
+  font-size: 0.85em;
+  font-weight: 800;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.bug-carry {
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+.bug-time {
+  min-width: 3.6rem;
+  justify-content: center;
+  background: #2b1d22;
+}
+
+.bug-play {
+  position: relative;
+  margin: 0 0.7rem 0.7rem;
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+.bug-canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 720 / 540;
+  background: #fff8f0;
+}
+
+.bug-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(255, 248, 240, 0.35);
+}
+
+.bug-card {
+  max-width: 22rem;
+  padding: 1.1rem 1.2rem 1.2rem;
+  background: #fff8f0;
+  border-radius: 18px;
+  box-shadow: 0 6px 0 #ff3f8e;
+  text-align: center;
+}
+
+.bug-card-title {
+  margin: 0 0 0.4rem;
+  font-family: "Syne", sans-serif;
+  font-size: clamp(1.25rem, 4.5vw, 1.55rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.post-body .bug-card-copy {
+  margin: 0 0 0.85rem;
+  color: var(--muted);
+  font-size: 0.98rem;
+  line-height: 1.45;
+}
+
+.bug-button {
+  appearance: none;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: #ff3f8e;
+  color: #fff8f0;
+  font-family: "Syne", sans-serif;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  cursor: pointer;
+}
+
+.bug-button:hover {
+  background: #ff7a2e;
+}
+
+.bug-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.bug-button-quiet {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px #ff3f8e;
+  color: #ff3f8e;
+}
+
+.bug-button-quiet:hover {
+  background: #ff3f8e;
+  color: #fff8f0;
+}
+
+.bug-button:focus-visible {
+  outline: 2px solid #2b1d22;
+  outline-offset: 3px;
+}
+
+.bug-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1rem;
+  padding: 0 0.9rem 0.85rem;
+}
+
+.post-body .bug-stars {
+  margin: 0;
+  font-size: 1.9rem;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: rgba(43, 29, 34, 0.18);
+}
+
+.bug-stars .is-on {
+  color: #ff3f8e;
+}
+
+.post-body .bug-verdict {
+  flex: 1 1 12rem;
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.bug-best {
+  color: var(--muted);
+}
+
+@media (max-width: 720px) {
+  .bug-hud {
+    padding: 0.5rem 0.55rem 0.45rem;
+  }
+
+  .bug-pill {
+    font-size: 0.92rem;
+  }
+
+  .bug-play {
+    margin: 0 0.55rem 0.55rem;
+  }
+
+  .bug-result {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.45rem;
+  }
+
+  .post-body .bug-verdict {
+    flex: 0 1 auto;
+  }
+
+  .bug-result .bug-button {
+    align-self: stretch;
+    margin-top: 0.15rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .bug-overlay {
+    padding: 0.5rem;
+  }
+
+  .bug-card {
+    padding: 0.8rem 0.9rem 0.9rem;
+  }
+
+  .post-body .bug-card-copy {
+    margin-bottom: 0.6rem;
+    font-size: 0.86rem;
+    line-height: 1.35;
+  }
+}
+
 .more-posts {
   margin-top: 2rem;
   padding-top: 1.25rem;
