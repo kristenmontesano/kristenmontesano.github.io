@@ -23,18 +23,48 @@ const FALL = 0.05;
 const MAX_DRAG_STEP = 22;
 const MAX_STRETCH = 1.25;
 const GHOST_STEPS = 12;
+/** How far (in segments, summed over both cords) a crossing can slide in one step and stay itself. */
+const MATCH_SEGS = 4;
+/** Per-iteration pull holding a wrapped crossing's two cords together. */
+const GRIP = 0.6;
+/** A wrap whose crossing briefly stops intersecting holds on this long if the cords stay touching. */
+const HOLD_STEPS = 20;
+const HOLD_GAP = 6;
+/** Cinched wrap: the looping cord hugs the other in about this much cord... */
+const WRAP_LOOP = 4.5;
+/** ...gripping this much of the cord it wraps around. */
+const WRAP_CORE = 2.4;
+const CINCH_RATE = 0.12;
+const CINCH_SLIP = 5;
+/** A held point this far from the pointer counts as being pulled. */
+const PULL_MIN = 0.3;
+/** After this many steps without a pull, damping ramps up toward SETTLE_DAMP. */
+const SETTLE_AFTER = 3;
+const SETTLE_DAMP = 0.3;
+const SETTLE_RAMP = 0.1;
+/** The cord sleeps once no point has moved more than REST_MOVE for REST_STEPS steps... */
+const REST_MOVE = 0.08;
+const REST_STEPS = 4;
+/** ...or SETTLE_MAX steps (half a second) after the last pull, whichever comes first. */
+const SETTLE_MAX = 30;
+/** New crossings only form while pulling, or for this many steps after. */
+const BIRTH_GRACE = 3;
 
 /**
- * Soft caps for scored tangles (not raw crossings).
- * Spinning one bud around the stem mostly fills a single pairing, so it
- * plateaus; weaving both buds + the jack is what pushes the score up.
+ * Wraps (over, then back under) are the real tangles; a cord just lying
+ * across another is worth a little. Soft caps per pairing of cords mean
+ * spinning one bud around one cord plateaus, while wrapping both buds and the
+ * jack together is what pushes the score up.
  */
+const WRAP_POINTS = 3;
+const WRAP_FULL = 3;
+const WRAP_HALF = 3;
+const CROSS_POINTS = 0.5;
+const CROSS_CAP = 6;
 const SAME_CHAIN_CAP = 2;
-const PAIR_FULL = 5;
-const PAIR_HALF = 4;
 
 /** Tangles needed for 2★, 3★, 4★, and 5★ (tuned to the capped score). */
-export const STAR_STEPS = [5, 10, 16, 22];
+export const STAR_STEPS = [12, 24, 36, 48];
 
 export function starsFor(tangles: number) {
   let stars = 1;
@@ -42,30 +72,33 @@ export function starsFor(tangles: number) {
   return stars;
 }
 
-/** Score from crossings with soft caps per chain pairing — anti-spin cheese. */
 export function scoreTangles(sim: {
   crossings: Crossing[];
   segments: Segment[];
 }) {
-  const counts = new Map<string, number>();
+  const counts = new Map<string, { wrapped: number; plain: number }>();
   for (const c of sim.crossings) {
     const a = sim.segments[c.over].chain;
     const b = sim.segments[c.under].chain;
-    const lo = Math.min(a, b);
-    const hi = Math.max(a, b);
-    const key = `${lo}:${hi}`;
-    counts.set(key, (counts.get(key) ?? 0) + 1);
+    const key = `${Math.min(a, b)}:${Math.max(a, b)}`;
+    const n = counts.get(key) ?? { wrapped: 0, plain: 0 };
+    if (c.wrap) n.wrapped += 1;
+    else n.plain += 1;
+    counts.set(key, n);
   }
   let score = 0;
-  for (const [key, n] of counts) {
+  for (const [key, { wrapped, plain }] of counts) {
     const [a, b] = key.split(":").map(Number);
     if (a === b) {
-      score += Math.min(n, SAME_CHAIN_CAP);
+      score += Math.min(plain, SAME_CHAIN_CAP) * CROSS_POINTS;
       continue;
     }
-    const full = Math.min(n, PAIR_FULL);
-    const half = Math.min(Math.max(n - PAIR_FULL, 0), PAIR_HALF);
-    score += full + half * 0.5;
+    // Each full turn around the other cord is two wrapped crossings.
+    const wraps = Math.floor(wrapped / 2);
+    const full = Math.min(wraps, WRAP_FULL);
+    const half = Math.min(Math.max(wraps - WRAP_FULL, 0), WRAP_HALF);
+    score += (full + half * 0.5) * WRAP_POINTS;
+    score += Math.min(plain + (wrapped % 2), CROSS_CAP) * CROSS_POINTS;
   }
   return Math.floor(score);
 }
@@ -93,13 +126,31 @@ export type Crossing = {
   under: number;
   /** Creation order; newer crossings are drawn later. */
   born: number;
+  /** Where the crossing sits along the over / under cord, in segments from the splitter. */
+  so: number;
+  su: number;
+  /** One cord goes over then under another here, so the crossing grips and cinches. */
+  wrap: boolean;
+  /** Steps a wrap has been held without the cords geometrically crossing. */
+  lost: number;
 };
 
 type Ghost = Crossing & { age: number };
 
+type Side = { c: Crossing; own: "so" | "su"; partner: "so" | "su" };
+
 type Hit = { i: number; j: number; t: number; u: number; x: number; y: number };
 
-type Grab = { index: number; tx: number; ty: number; ox: number; oy: number };
+type Grab = {
+  index: number;
+  tx: number;
+  ty: number;
+  ox: number;
+  oy: number;
+  /** Pointer target as of the last step, to tell an actual pull from holding still. */
+  lx: number;
+  ly: number;
+};
 
 const RADIUS: Record<PointKind, number> = {
   cord: 4,
@@ -113,12 +164,7 @@ export function isHandle(kind: PointKind) {
   return kind === "budL" || kind === "budR" || kind === "jack";
 }
 
-function segmentHit(
-  a: CordPoint,
-  b: CordPoint,
-  c: CordPoint,
-  d: CordPoint,
-) {
+function segmentHit(a: CordPoint, b: CordPoint, c: CordPoint, d: CordPoint) {
   const rx = b.x - a.x;
   const ry = b.y - a.y;
   const sx = d.x - c.x;
@@ -138,6 +184,8 @@ export class HeadphoneSim {
   segments: Segment[] = [];
   /** Left bud, right bud, stem; each starts at the splitter. */
   chains: number[][] = [];
+  /** Segment indices of each chain, in order from the splitter. */
+  chainSegs: number[][] = [];
   crossings: Crossing[] = [];
   /** New crossings from the last step that raised the tangle count. */
   fresh: { x: number; y: number }[] = [];
@@ -145,6 +193,13 @@ export class HeadphoneSim {
   private births = 0;
   /** Recently vanished crossings, so a one-step flicker keeps its over/under and doesn't pop. */
   private ghosts: Ghost[] = [];
+  /** Something held is actually being moved this step. */
+  private pulling = false;
+  /** Steps since anything was pulled. */
+  private idle = 0;
+  /** Consecutive still steps while idle. */
+  private calm = 0;
+  private asleep = false;
 
   constructor() {
     this.reset();
@@ -158,11 +213,16 @@ export class HeadphoneSim {
     this.points = [];
     this.segments = [];
     this.chains = [];
+    this.chainSegs = [];
     this.crossings = [];
     this.fresh = [];
     this.ghosts = [];
     this.grabs.clear();
     this.births = 0;
+    this.pulling = false;
+    this.idle = 0;
+    this.calm = 0;
+    this.asleep = false;
 
     const add = (x: number, y: number, kind: PointKind) => {
       this.points.push({
@@ -199,9 +259,12 @@ export class HeadphoneSim {
         indices.push(add(x, y, k === count ? end : "cord"));
       }
       this.chains.push(indices);
+      const segs: number[] = [];
       for (let k = 0; k < indices.length - 1; k += 1) {
+        segs.push(this.segments.length);
         this.segments.push({ a: indices[k], b: indices[k + 1], chain, k });
       }
+      this.chainSegs.push(segs);
     };
 
     branch(0, 22, "budL", (k) => rad(-160 + k * 1.5));
@@ -240,7 +303,15 @@ export class HeadphoneSim {
     if (index < 0) return false;
     const p = this.points[index];
     p.pinned = true;
-    this.grabs.set(id, { index, tx: x, ty: y, ox: p.x - x, oy: p.y - y });
+    this.grabs.set(id, {
+      index,
+      tx: x,
+      ty: y,
+      ox: p.x - x,
+      oy: p.y - y,
+      lx: x,
+      ly: y,
+    });
     return true;
   }
 
@@ -271,11 +342,37 @@ export class HeadphoneSim {
   }
 
   step(moving: boolean) {
+    this.pulling = false;
+    this.fresh = [];
     if (moving) {
+      // Only a pointer that's actually moving counts; holding past the cord's slack is just holding.
+      for (const g of this.grabs.values()) {
+        if (Math.hypot(g.tx - g.lx, g.ty - g.ly) <= PULL_MIN) continue;
+        this.pulling = true;
+        g.lx = g.tx;
+        g.ly = g.ty;
+      }
+      if (this.pulling) {
+        this.idle = 0;
+        this.calm = 0;
+        this.asleep = false;
+      } else {
+        this.idle += 1;
+      }
+    }
+
+    if (moving && !this.asleep) {
+      const damp =
+        this.idle < SETTLE_AFTER
+          ? DAMP
+          : Math.max(
+              SETTLE_DAMP,
+              DAMP - (this.idle - SETTLE_AFTER + 1) * SETTLE_RAMP,
+            );
       for (const p of this.points) {
         if (p.pinned) continue;
-        const vx = (p.x - p.px) * DAMP;
-        const vy = (p.y - p.py) * DAMP;
+        const vx = (p.x - p.px) * damp;
+        const vy = (p.y - p.py) * damp;
         p.px = p.x;
         p.py = p.y;
         p.x += vx;
@@ -298,13 +395,29 @@ export class HeadphoneSim {
       for (let iter = 0; iter < ITERATIONS; iter += 1) {
         this.solveLengths(iter % 2 === 1);
         if (iter % 2 === 0) this.solveBending();
+        this.solveWraps();
         for (const p of this.points) if (!p.pinned) this.clamp(p);
       }
       for (let iter = 0; iter < 4; iter += 1) this.solveLengths(iter % 2 === 1);
       this.limitStretch();
+
+      // Once nothing's being moved and the cord has stopped drifting, freeze it until the next pull.
+      let most = 0;
+      for (const p of this.points) {
+        most = Math.max(most, Math.abs(p.x - p.px), Math.abs(p.y - p.py));
+      }
+      this.calm =
+        this.idle > SETTLE_AFTER && most < REST_MOVE ? this.calm + 1 : 0;
+      if (this.calm >= REST_STEPS || this.idle >= SETTLE_MAX) {
+        this.asleep = true;
+        for (const p of this.points) {
+          p.px = p.x;
+          p.py = p.y;
+        }
+      }
+      this.updateCrossings();
     }
 
-    this.updateCrossings();
     this.solveHeights();
   }
 
@@ -416,67 +529,204 @@ export class HeadphoneSim {
     return a.h + (b.h - a.h) * t;
   }
 
+  /** The point `s` segments along a chain, plus the segment ends it's blended from. */
+  private at(chain: number, s: number) {
+    const segs = this.chainSegs[chain];
+    const k = Math.min(segs.length - 1, Math.max(0, Math.floor(s)));
+    const t = Math.min(1, Math.max(0, s - k));
+    const seg = this.segments[segs[k]];
+    const a = this.points[seg.a];
+    const b = this.points[seg.b];
+    return { a, b, t, x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+  }
+
+  private segAt(chain: number, s: number) {
+    const segs = this.chainSegs[chain];
+    return segs[Math.min(segs.length - 1, Math.max(0, Math.floor(s)))];
+  }
+
+  /** Holds each wrapped crossing's two cords together, so the wrap grips and drags the other cord along. */
+  private solveWraps() {
+    for (const c of this.crossings) {
+      if (!c.wrap) continue;
+      const o = this.at(this.segments[c.over].chain, c.so);
+      const u = this.at(this.segments[c.under].chain, c.su);
+      const dx = u.x - o.x;
+      const dy = u.y - o.y;
+      const parts: [CordPoint, number][] = [
+        [o.a, 1 - o.t],
+        [o.b, o.t],
+        [u.a, u.t - 1],
+        [u.b, -u.t],
+      ];
+      let den = 0;
+      for (const [p, g] of parts) if (!p.pinned) den += g * g;
+      if (den < 1e-6) continue;
+      const k = GRIP / den;
+      for (const [p, g] of parts) {
+        if (p.pinned) continue;
+        p.x += dx * g * k;
+        p.y += dy * g * k;
+      }
+    }
+  }
+
+  /** Nearest held point on a chain to position `s`, in segments. */
+  private heldOn(chain: number, s: number) {
+    const indices = this.chains[chain];
+    let best: number | null = null;
+    for (const g of this.grabs.values()) {
+      const k = indices.indexOf(g.index);
+      if (k < 0) continue;
+      if (best === null || Math.abs(k - s) < Math.abs(best - s)) best = k;
+    }
+    return best;
+  }
+
+  /**
+   * When the held cord comes back across a cord it already crossed, it's going
+   * around it: returns whether the held cord was over at that previous pass.
+   */
+  private previousPass(
+    list: Crossing[],
+    chain: number,
+    s: number,
+    other: number,
+  ) {
+    if (chain === other) return null;
+    const hold = this.heldOn(chain, s);
+    if (hold === null || hold === s) return null;
+    const dir = Math.sign(hold - s);
+    const segs = this.segments;
+    let best: boolean | null = null;
+    let bestD = Infinity;
+    for (const c of list) {
+      const co = segs[c.over].chain;
+      const cu = segs[c.under].chain;
+      let p: number;
+      let over: boolean;
+      if (co === chain && cu === other) {
+        p = c.so;
+        over = true;
+      } else if (cu === chain && co === other) {
+        p = c.su;
+        over = false;
+      } else continue;
+      const d = (s - p) * dir;
+      if (d > 0 && d < bestD) {
+        bestD = d;
+        best = over;
+      }
+    }
+    return best;
+  }
+
   /** Finds crossings, keeping each one's over/under as it slides along the cord. */
   private updateCrossings() {
     const segs = this.segments;
     const live = this.crossings.length;
     const previous: (Crossing | Ghost)[] = [...this.crossings, ...this.ghosts];
+    const hits = this.findHits();
+
+    const cands: { h: number; n: number; overIsI: boolean; cost: number }[] =
+      [];
+    hits.forEach((hit, h) => {
+      const ci = segs[hit.i].chain;
+      const cj = segs[hit.j].chain;
+      const si = segs[hit.i].k + hit.t;
+      const sj = segs[hit.j].k + hit.u;
+      previous.forEach((prev, n) => {
+        const co = segs[prev.over].chain;
+        const cu = segs[prev.under].chain;
+        if (co === ci && cu === cj) {
+          const cost = Math.abs(prev.so - si) + Math.abs(prev.su - sj);
+          if (cost < MATCH_SEGS) cands.push({ h, n, overIsI: true, cost });
+        }
+        if (co === cj && cu === ci) {
+          const cost = Math.abs(prev.so - sj) + Math.abs(prev.su - si);
+          if (cost < MATCH_SEGS) cands.push({ h, n, overIsI: false, cost });
+        }
+      });
+    });
+    cands.sort((a, b) => a.cost - b.cost);
+    const matched = new Map<number, (typeof cands)[number]>();
     const claimed = new Set<number>();
-    const next: Crossing[] = [];
-    const fresh: { x: number; y: number }[] = [];
+    for (const c of cands) {
+      if (matched.has(c.h) || claimed.has(c.n)) continue;
+      matched.set(c.h, c);
+      claimed.add(c.n);
+    }
 
-    const near = (a: Segment, b: Segment) =>
-      a.chain === b.chain && Math.abs(a.k - b.k) <= 2;
-
-    for (const hit of this.findHits()) {
-      const si = segs[hit.i];
-      const sj = segs[hit.j];
-      let match = -1;
-      let matchOverIsI = true;
-      let bestD = 20 * 20;
-      for (let n = 0; n < previous.length; n += 1) {
-        if (claimed.has(n)) continue;
-        const prev = previous[n];
-        const d = (prev.x - hit.x) ** 2 + (prev.y - hit.y) ** 2;
-        if (d >= bestD) continue;
-        const po = segs[prev.over];
-        const pu = segs[prev.under];
-        const iOver = near(si, po) && near(sj, pu);
-        const jOver = near(sj, po) && near(si, pu);
-        if (!iOver && !jOver) continue;
-        bestD = d;
-        match = n;
-        matchOverIsI =
-          iOver && jOver
-            ? Math.abs(si.k - po.k) + Math.abs(sj.k - pu.k) <=
-              Math.abs(sj.k - po.k) + Math.abs(si.k - pu.k)
-            : iOver;
-      }
-
-      let overIsI: boolean;
-      let born: number;
-      if (match >= 0) {
-        claimed.add(match);
-        overIsI = matchOverIsI;
-        born = previous[match].born;
-      } else {
-        // Whatever you're holding goes over; otherwise the strand that moved.
-        const hi = this.heightAt(si, hit.t);
-        const hj = this.heightAt(sj, hit.u);
-        overIsI =
-          Math.abs(hi - hj) > 0.05 ? hi > hj : this.speed(si) >= this.speed(sj);
-        this.births += 1;
-        born = this.births;
-        fresh.push({ x: hit.x, y: hit.y });
-      }
-      next.push({
+    const make = (hit: Hit, overIsI: boolean, born: number, wrap: boolean) => {
+      const si = segs[hit.i].k + hit.t;
+      const sj = segs[hit.j].k + hit.u;
+      return {
         x: hit.x,
         y: hit.y,
         over: overIsI ? hit.i : hit.j,
         under: overIsI ? hit.j : hit.i,
+        so: overIsI ? si : sj,
+        su: overIsI ? sj : si,
         born,
+        wrap,
+        lost: 0,
+      };
+    };
+
+    const next: Crossing[] = [];
+    hits.forEach((hit, h) => {
+      const m = matched.get(h);
+      if (m)
+        next.push(make(hit, m.overIsI, previous[m.n].born, previous[m.n].wrap));
+    });
+
+    // A wrap pulled tight can stop intersecting for a moment; it's still wrapped while the cords touch.
+    previous.forEach((c, n) => {
+      if (n >= live || claimed.has(n) || !c.wrap || c.lost >= HOLD_STEPS)
+        return;
+      const co = segs[c.over].chain;
+      const cu = segs[c.under].chain;
+      if (this.offEnd(co, c.so) || this.offEnd(cu, c.su)) return;
+      const o = this.at(co, c.so);
+      const u = this.at(cu, c.su);
+      if (Math.hypot(o.x - u.x, o.y - u.y) > HOLD_GAP) return;
+      claimed.add(n);
+      next.push({
+        ...c,
+        x: (o.x + u.x) / 2,
+        y: (o.y + u.y) / 2,
+        lost: c.lost + 1,
       });
-    }
+    });
+
+    const fresh: { x: number; y: number }[] = [];
+    hits.forEach((hit, h) => {
+      // A cord coming to rest doesn't wander into brand-new crossings.
+      if (matched.has(h) || this.idle > BIRTH_GRACE) return;
+      const si = segs[hit.i];
+      const sj = segs[hit.j];
+      const hi = this.heightAt(si, hit.t);
+      const hj = this.heightAt(sj, hit.u);
+      let overIsI: boolean;
+      if (Math.abs(hi - hj) > 0.05) {
+        // Whatever you're holding goes over, unless it's coming back around a cord it already crossed.
+        const moverIsI = hi > hj;
+        const mover = moverIsI ? si : sj;
+        const was = this.previousPass(
+          next,
+          mover.chain,
+          mover.k + (moverIsI ? hit.t : hit.u),
+          (moverIsI ? sj : si).chain,
+        );
+        const moverOver = was === null ? true : !was;
+        overIsI = moverIsI === moverOver;
+      } else {
+        overIsI = this.speed(si) >= this.speed(sj);
+      }
+      this.births += 1;
+      next.push(make(hit, overIsI, this.births, false));
+      fresh.push({ x: hit.x, y: hit.y });
+    });
 
     const ghosts: Ghost[] = [];
     previous.forEach((c, n) => {
@@ -488,6 +738,84 @@ export class HeadphoneSim {
     this.fresh = fresh.slice(0, Math.max(0, next.length - live));
     this.ghosts = ghosts;
     this.crossings = next;
+    const wraps = this.findWraps(next);
+    // Wraps only draw tight under tension, so a cord left alone stays put.
+    if (this.pulling) this.cinch(wraps);
+  }
+
+  /** Slid off the free end of its cord. */
+  private offEnd(chain: number, s: number) {
+    return s > this.chainSegs[chain].length - 0.6;
+  }
+
+  /**
+   * A wrap is two crossings in a row between the same two cords where one goes
+   * over then under the other. Marks them and returns the pairs.
+   */
+  private findWraps(list: Crossing[]) {
+    const segs = this.segments;
+    const byPair = new Map<string, Side[]>();
+    for (const c of list) {
+      c.wrap = false;
+      const co = segs[c.over].chain;
+      const cu = segs[c.under].chain;
+      if (co === cu) continue;
+      // Walk along the lower-numbered chain; the over/under flips the same way from either side.
+      const side: Side =
+        co < cu
+          ? { c, own: "so", partner: "su" }
+          : { c, own: "su", partner: "so" };
+      const key = `${Math.min(co, cu)}:${Math.max(co, cu)}`;
+      const sides = byPair.get(key) ?? [];
+      sides.push(side);
+      byPair.set(key, sides);
+    }
+    const pairs: [Side, Side][] = [];
+    for (const sides of byPair.values()) {
+      sides.sort((a, b) => a.c[a.own] - b.c[b.own]);
+      for (let n = 1; n < sides.length; n += 1) {
+        const a = sides[n - 1];
+        const b = sides[n];
+        if (a.own === b.own) continue;
+        a.c.wrap = true;
+        b.c.wrap = true;
+        pairs.push([a, b]);
+      }
+    }
+    return pairs;
+  }
+
+  /** Draws each wrap tight: the looping cord hugs the one it's wrapped around. */
+  private cinch(pairs: [Side, Side][]) {
+    const gap = (c: Crossing) => {
+      const o = this.at(this.segments[c.over].chain, c.so);
+      const u = this.at(this.segments[c.under].chain, c.su);
+      return Math.hypot(o.x - u.x, o.y - u.y);
+    };
+    const pull = (a: Side, b: Side, key: "own" | "partner", target: number) => {
+      const ka = a[key];
+      const kb = b[key];
+      const d = b.c[kb] - a.c[ka];
+      const excess = Math.abs(d) - target;
+      if (excess <= 0) return;
+      const r = Math.min(CINCH_RATE, excess / 2) * Math.sign(d);
+      a.c[ka] += r;
+      b.c[kb] -= r;
+    };
+    for (const [a, b] of pairs) {
+      // Cords that are being yanked apart slip instead of cinching.
+      if (gap(a.c) > CINCH_SLIP || gap(b.c) > CINCH_SLIP) continue;
+      const own = Math.abs(b.c[b.own] - a.c[a.own]);
+      const partner = Math.abs(b.c[b.partner] - a.c[a.partner]);
+      const ownLoops = own >= partner;
+      pull(a, b, "own", ownLoops ? WRAP_LOOP : WRAP_CORE);
+      pull(a, b, "partner", ownLoops ? WRAP_CORE : WRAP_LOOP);
+    }
+    for (const c of this.crossings) {
+      if (!c.wrap) continue;
+      c.over = this.segAt(this.segments[c.over].chain, c.so);
+      c.under = this.segAt(this.segments[c.under].chain, c.su);
+    }
   }
 
   private findHits() {

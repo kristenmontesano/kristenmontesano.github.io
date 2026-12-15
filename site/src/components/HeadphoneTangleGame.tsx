@@ -3,6 +3,7 @@ import p5 from "p5";
 import {
   HeadphoneSim,
   POCKET,
+  STAR_STEPS,
   WORLD_H,
   WORLD_W,
   scoreTangles,
@@ -34,7 +35,7 @@ type Hud = { mode: Mode; secs: number; tangles: number; stars: number };
 
 type Api = { start: () => void; resize: () => void };
 
-type Pop = { x: number; y: number; born: number };
+type Pop = { x: number; y: number; born: number; gain: number };
 
 type Speech = {
   text: string;
@@ -71,34 +72,54 @@ const STAR_LINES = [
   "Legendary pocket chaos.",
 ];
 
-function polyline(
+type XY = { x: number; y: number };
+
+/**
+ * Strokes points `from`..`to` as a smooth curve bending through each point,
+ * passing through segment midpoints. A sub-range traces exactly the same
+ * curve as the whole cord, so crossing redraws line up with it.
+ */
+function curve(
   p: p5,
-  pts: CordPoint[],
-  chain: number[],
+  line: XY[],
   from: number,
   to: number,
+  color: string,
+  weight: number,
 ) {
+  const last = line.length - 1;
   const lo = Math.max(0, from);
-  const hi = Math.min(chain.length - 1, to);
+  const hi = Math.min(last, to);
   if (hi <= lo) return;
-  p.beginShape();
-  for (let k = lo; k <= hi; k += 1) p.vertex(pts[chain[k]].x, pts[chain[k]].y);
-  p.endShape();
+  const mid = (k: number) => ({
+    x: (line[k].x + line[k + 1].x) / 2,
+    y: (line[k].y + line[k + 1].y) / 2,
+  });
+  const ctx = p.drawingContext as CanvasRenderingContext2D;
+  ctx.beginPath();
+  if (lo === 0) {
+    ctx.moveTo(line[0].x, line[0].y);
+    const m = mid(0);
+    ctx.lineTo(m.x, m.y);
+  } else {
+    const m = mid(lo);
+    ctx.moveTo(m.x, m.y);
+  }
+  for (let k = lo + 1; k < hi; k += 1) {
+    const m = mid(k);
+    ctx.quadraticCurveTo(line[k].x, line[k].y, m.x, m.y);
+  }
+  if (hi === last) ctx.lineTo(line[last].x, line[last].y);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = weight;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.stroke();
 }
 
-function strand(
-  p: p5,
-  pts: CordPoint[],
-  chain: number[],
-  from: number,
-  to: number,
-) {
-  p.stroke(C.cordEdge);
-  p.strokeWeight(10);
-  polyline(p, pts, chain, from, to);
-  p.stroke(C.cord);
-  p.strokeWeight(6);
-  polyline(p, pts, chain, from, to);
+function strand(p: p5, line: XY[], from: number, to: number) {
+  curve(p, line, from, to, C.cordEdge, 10);
+  curve(p, line, from, to, C.cord, 6);
 }
 
 function drawPocket(p: p5) {
@@ -140,33 +161,38 @@ function drawPocket(p: p5) {
 
 function drawCord(p: p5, sim: HeadphoneSim) {
   const pts = sim.points;
-  p.strokeCap(p.ROUND);
-  p.strokeJoin(p.ROUND);
-  p.noFill();
+  const lines = sim.chains.map((chain) => chain.map((i) => pts[i]));
 
   // Shadows drift further out the higher a bit is lifted.
-  p.stroke(C.shadow);
-  p.strokeWeight(9);
-  for (const s of sim.segments) {
-    const a = pts[s.a];
-    const b = pts[s.b];
-    const h = (a.h + b.h) * 0.5;
-    const ox = 1.5 + h * 2.2;
-    const oy = 2.5 + h * 3;
-    p.line(a.x + ox, a.y + oy, b.x + ox, b.y + oy);
+  for (const line of lines) {
+    const shadow = line.map((q) => ({
+      x: q.x + 1.5 + q.h * 2.2,
+      y: q.y + 2.5 + q.h * 3,
+    }));
+    curve(p, shadow, 0, shadow.length - 1, C.shadow, 9);
   }
 
-  for (const chain of sim.chains) strand(p, pts, chain, 0, chain.length - 1);
+  for (const line of lines) strand(p, line, 0, line.length - 1);
 
   // Knot-diagram crossings: cut a gap in the lower strand, redraw the upper one.
+  // Each redraw is clipped to the crossing so tight wraps don't paint over their neighbours.
+  const ctx = p.drawingContext as CanvasRenderingContext2D;
   const order = [...sim.crossings].sort((a, b) => a.born - b.born);
   for (const c of order) {
+    let nearest = Infinity;
+    for (const o of order) {
+      if (o !== c) nearest = Math.min(nearest, Math.hypot(o.x - c.x, o.y - c.y));
+    }
+    const r = Math.min(15, Math.max(7, nearest * 0.55));
     const seg = sim.segments[c.over];
-    const chain = sim.chains[seg.chain];
-    p.stroke(C.pocket);
-    p.strokeWeight(17);
-    polyline(p, pts, chain, seg.k - 1, seg.k + 2);
-    strand(p, pts, chain, seg.k - 2, seg.k + 3);
+    const line = lines[seg.chain];
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
+    ctx.clip();
+    curve(p, line, seg.k - 2, seg.k + 3, C.pocket, 17);
+    strand(p, line, seg.k - 2, seg.k + 3);
+    ctx.restore();
   }
 }
 
@@ -286,8 +312,8 @@ function drawPops(p: p5, pops: Pop[], now: number) {
     p.stroke(255, 248, 240, alpha);
     p.strokeWeight(5);
     p.fill(255, 122, 46, alpha);
-    p.textSize(19);
-    p.text("+1", pop.x, pop.y - 16 - t * 22);
+    p.textSize(pop.gain > 1 ? 23 : 19);
+    p.text(`+${pop.gain}`, pop.x, pop.y - 16 - t * 22);
   }
 }
 
@@ -515,9 +541,13 @@ function makeSketch(
         sim.step(mode === "playing");
         if (mode === "playing") {
           const next = scoreTangles(sim);
-          if (next > scored && sim.fresh.length && now - lastPop > 90) {
-            const f = sim.fresh[0];
-            pops.push({ x: f.x, y: f.y, born: now });
+          const newest = sim.crossings.reduce<(typeof sim.crossings)[number] | null>(
+            (best, c) => (!best || c.born > best.born ? c : best),
+            null,
+          );
+          const at = sim.fresh[0] ?? newest;
+          if (next > scored && at && now - lastPop > 90) {
+            pops.push({ x: at.x, y: at.y, born: now, gain: next - scored });
             lastPop = now;
             saySomething(now);
           }
@@ -543,7 +573,8 @@ function makeSketch(
       }
 
       const tangles = mode === "done" ? finalTangles : scored;
-      const mood = tangles >= 14 ? 2 : tangles >= 5 ? 1 : 0;
+      const mood =
+        tangles >= STAR_STEPS[2] ? 2 : tangles >= STAR_STEPS[0] ? 1 : 0;
       const held = sim.grabbed();
       const isHeld = (kind: CordPoint["kind"]) =>
         [...held].some((i) => sim.points[i].kind === kind);
@@ -630,8 +661,9 @@ export function HeadphoneTangleGame() {
                 <p className="tangle-card-title">Tangle your headphones</p>
                 <p className="tangle-card-copy">
                   Drag the earbuds, the jack, or any bit of cord. Whatever
-                  you’re holding goes over. Make as many crossings as you can in
-                  10 seconds.
+                  you’re holding goes over, and looping back around a cord
+                  wraps it. Wraps count the most. Make as many tangles as you
+                  can in 10 seconds.
                 </p>
                 <button
                   type="button"
