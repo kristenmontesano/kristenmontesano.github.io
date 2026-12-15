@@ -769,6 +769,7 @@ function drawPops(ctx: CanvasRenderingContext2D, pops: Pop[], now: number) {
 }
 
 export function BugWalkGame() {
+  const rootRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const apiRef = useRef<Api | null>(null);
   const keysRef = useRef<boolean[]>(Array(6).fill(false));
@@ -991,7 +992,7 @@ export function BugWalkGame() {
     apiRef.current?.pause();
     setFull(false);
   };
-  useFullPage(full, exitFull);
+  useFullPage(full, exitFull, rootRef);
 
   const resume = () => {
     releaseAll();
@@ -1010,6 +1011,7 @@ export function BugWalkGame() {
 
   return (
     <section
+      ref={rootRef}
       className={`bug${full ? " game-full" : ""}`}
       aria-label="Bug Walk (Controls Experiment)"
     >

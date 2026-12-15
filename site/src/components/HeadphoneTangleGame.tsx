@@ -625,6 +625,7 @@ function makeSketch(
 }
 
 export function HeadphoneTangleGame() {
+  const rootRef = useRef<HTMLElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const apiRef = useRef<Api | null>(null);
@@ -657,7 +658,7 @@ export function HeadphoneTangleGame() {
     apiRef.current?.stop();
     setFull(false);
   };
-  useFullPage(full, exitFull);
+  useFullPage(full, exitFull, rootRef);
 
   const play = () => {
     setFull(true);
@@ -668,6 +669,7 @@ export function HeadphoneTangleGame() {
 
   return (
     <section
+      ref={rootRef}
       className={`tangle${full ? " game-full" : ""}`}
       aria-label="Headphone Tangling Simulator"
     >

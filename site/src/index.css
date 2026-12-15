@@ -573,6 +573,7 @@ nav a[aria-current="page"] {
 
 .tangle {
   margin: 1.5rem 0 0.4rem;
+  scroll-margin-top: calc(var(--header-h) + 1rem);
 }
 
 .tangle-loading {
@@ -891,6 +892,7 @@ html.is-game-fullpage body {
 
 .bug {
   margin: 1.5rem 0 0.4rem;
+  scroll-margin-top: calc(var(--header-h) + 1rem);
 }
 
 .bug-loading {
