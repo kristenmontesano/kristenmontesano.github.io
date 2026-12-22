@@ -110,31 +110,19 @@ const covers: CoverItem[] = [
     "Titanium Court",
     "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2364580/ec1d62906afd236b57d69e2cf24bd4b80a08ffeb/library_capsule_2x.jpg",
   ),
-  gameCover("1663850", "Replaced"),
   gameCover(
     "gta-6",
     "GTA 6",
     `/images/${encodeURIComponent("GTA 6.jpg")}`,
     "https://www.rockstargames.com/VI/",
   ),
-  bookCover(
-    "book-comfort-me-with-apples",
-    "Comfort Me with Apples",
-    "https://www.goodreads.com/book/show/56179382-comfort-me-with-apples",
-    "Comfort Me with Apples.jpg",
+  gameCover(
+    "4019220",
+    "Dressmaker",
+    "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/4019220/6182ce74d95456b557ef361a78866173dc157b58/library_capsule_2x.jpg",
   ),
-  bookCover(
-    "book-atmosphere",
-    "Atmosphere",
-    "https://www.goodreads.com/book/show/220817728-atmosphere",
-    "Atmosphere.jpg",
-  ),
-  bookCover(
-    "book-fox-8",
-    "Fox 8",
-    "https://www.goodreads.com/book/show/17620753-fox-8",
-    "Fox 8.jpg",
-  ),
+  gameCover("3008740", "Winter Burrow"),
+  gameCover("1989270", "Slay the Princess"),
   bookCover(
     "book-whistler",
     "Whistler",
@@ -152,6 +140,18 @@ const covers: CoverItem[] = [
     "Cleopatra",
     "https://www.goodreads.com/book/show/234943561-cleopatra",
     "Cleopatra.jpg",
+  ),
+  bookCover(
+    "book-animal-farm",
+    "Animal Farm",
+    "https://www.goodreads.com/book/show/170448-animal-farm",
+    "Animal Farm.jpg",
+  ),
+  bookCover(
+    "book-lincoln-in-the-bardo",
+    "Lincoln in the Bardo",
+    "https://www.goodreads.com/book/show/29906980-lincoln-in-the-bardo",
+    "Lincoln in the Bardo.jpg",
   ),
 ];
 function coverById(id: string) {
