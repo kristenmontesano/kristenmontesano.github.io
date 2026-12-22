@@ -1,5 +1,6 @@
 import type { CategoryId, Post } from "./types";
 import { bugWalkingSimulator } from "./posts/bug-walking-simulator";
+import { coquinaClamSimulator } from "./posts/coquina-clam-simulator";
 import { consumeMe } from "./posts/consume-me";
 import { favoriteGames2026 } from "./posts/favorite-games-2026";
 import { headphoneTanglingSimulator } from "./posts/headphone-tangling-simulator";
@@ -13,6 +14,7 @@ export const categoryMeta: Record<CategoryId, { title: string; path: string }> =
 
 const posts: Post[] = [
   bugWalkingSimulator,
+  coquinaClamSimulator,
   consumeMe,
   favoriteGames2026,
   headphoneTanglingSimulator,

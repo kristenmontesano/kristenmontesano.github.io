@@ -7,6 +7,9 @@ const HeadphoneTangleGame = lazy(() =>
 const BugWalkGame = lazy(() =>
   import("./BugWalkGame").then((m) => ({ default: m.BugWalkGame })),
 );
+const CoquinaGame = lazy(() =>
+  import("./CoquinaGame").then((m) => ({ default: m.CoquinaGame })),
+);
 
 function ExternalLink({
   href,
@@ -104,6 +107,13 @@ function Minigame({ id }: { id: MinigameId }) {
     return (
       <Suspense fallback={<div className="bug bug-loading" />}>
         <BugWalkGame />
+      </Suspense>
+    );
+  }
+  if (id === "coquina") {
+    return (
+      <Suspense fallback={<div className="clam clam-loading" />}>
+        <CoquinaGame />
       </Suspense>
     );
   }

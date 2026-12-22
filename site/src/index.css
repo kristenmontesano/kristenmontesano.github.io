@@ -837,8 +837,19 @@ html.is-game-fullpage body {
   margin: 0;
 }
 
+.clam.game-full {
+  --game-aspect: 1.6;
+  --game-chrome: calc(var(--header-h) + 21rem);
+  margin: 0;
+}
+
+.clam.has-pad.game-full {
+  --game-chrome: calc(var(--header-h) + 30rem);
+}
+
 .game-full > .tangle-frame,
-.game-full > .bug-frame {
+.game-full > .bug-frame,
+.game-full > .clam-frame {
   width: min(100%, 70rem, calc((100vh - var(--game-chrome)) * var(--game-aspect)));
   width: min(100%, 70rem, calc((100dvh - var(--game-chrome)) * var(--game-aspect)));
   min-width: 15rem;
@@ -888,6 +899,14 @@ html.is-game-fullpage body {
   .bug.game-full {
     --game-chrome: calc(var(--header-h) + 20rem);
   }
+
+  .clam.game-full {
+    --game-chrome: calc(var(--header-h) + 26rem);
+  }
+
+  .clam.has-pad.game-full {
+    --game-chrome: calc(var(--header-h) + 32rem);
+  }
 }
 
 .bug {
@@ -908,7 +927,8 @@ html.is-game-fullpage body {
   border-radius: 14px;
 }
 
-.bug-hud {
+.bug-hud,
+.clam-hud {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -917,7 +937,8 @@ html.is-game-fullpage body {
   padding: 0.6rem 0.7rem 0.55rem;
 }
 
-.bug-pill {
+.bug-pill,
+.clam-pill {
   display: inline-flex;
   align-items: center;
   min-height: 2rem;
@@ -932,17 +953,20 @@ html.is-game-fullpage body {
   white-space: nowrap;
 }
 
-.bug-count {
+.bug-count,
+.clam-food {
   margin-right: auto;
   background: #ff3f8e;
 }
 
-.bug-best-pill {
+.bug-best-pill,
+.clam-best-pill {
   background: #fff8f0;
   color: #2b1d22;
 }
 
-.post-body .bug-tip {
+.post-body .bug-tip,
+.post-body .clam-tip {
   margin: 0;
   padding: 0 0.9rem 0.85rem;
   color: #2b1d22;
@@ -969,7 +993,8 @@ html.is-game-fullpage body {
   opacity: 0.9;
 }
 
-.bug-time {
+.bug-time,
+.clam-tide {
   min-width: 3.6rem;
   justify-content: center;
   background: #2b1d22;
@@ -989,7 +1014,8 @@ html.is-game-fullpage body {
   background: #fff8f0;
 }
 
-.bug-overlay {
+.bug-overlay,
+.clam-overlay {
   position: absolute;
   inset: 0;
   display: flex;
@@ -999,7 +1025,8 @@ html.is-game-fullpage body {
   background: rgba(255, 248, 240, 0.35);
 }
 
-.bug-card {
+.bug-card,
+.clam-card {
   max-width: 22rem;
   padding: 1.1rem 1.2rem 1.2rem;
   background: #fff8f0;
@@ -1008,7 +1035,8 @@ html.is-game-fullpage body {
   text-align: center;
 }
 
-.bug-card-title {
+.bug-card-title,
+.clam-card-title {
   margin: 0 0 0.4rem;
   font-family: "Syne", sans-serif;
   font-size: clamp(1.25rem, 4.5vw, 1.55rem);
@@ -1017,14 +1045,16 @@ html.is-game-fullpage body {
   line-height: 1.1;
 }
 
-.post-body .bug-card-copy {
+.post-body .bug-card-copy,
+.post-body .clam-card-copy {
   margin: 0 0 0.85rem;
   color: var(--muted);
   font-size: 0.98rem;
   line-height: 1.45;
 }
 
-.bug-button {
+.bug-button,
+.clam-button {
   appearance: none;
   min-height: 2.75rem;
   padding: 0.5rem 1.5rem;
@@ -1039,34 +1069,40 @@ html.is-game-fullpage body {
   cursor: pointer;
 }
 
-.bug-button:hover {
+.bug-button:hover,
+.clam-button:hover {
   background: #ff7a2e;
 }
 
-.bug-card-actions {
+.bug-card-actions,
+.clam-card-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.5rem;
 }
 
-.bug-button-quiet {
+.bug-button-quiet,
+.clam-button-quiet {
   background: transparent;
   box-shadow: inset 0 0 0 2px #ff3f8e;
   color: #ff3f8e;
 }
 
-.bug-button-quiet:hover {
+.bug-button-quiet:hover,
+.clam-button-quiet:hover {
   background: #ff3f8e;
   color: #fff8f0;
 }
 
-.bug-button:focus-visible {
+.bug-button:focus-visible,
+.clam-button:focus-visible {
   outline: 2px solid #2b1d22;
   outline-offset: 3px;
 }
 
-.bug-result {
+.bug-result,
+.clam-result {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1074,7 +1110,8 @@ html.is-game-fullpage body {
   padding: 0 0.9rem 0.85rem;
 }
 
-.post-body .bug-stars {
+.post-body .bug-stars,
+.post-body .clam-stars {
   margin: 0;
   font-size: 1.9rem;
   line-height: 1;
@@ -1082,63 +1119,366 @@ html.is-game-fullpage body {
   color: rgba(43, 29, 34, 0.18);
 }
 
-.bug-stars .is-on {
+.bug-stars .is-on,
+.clam-stars .is-on {
   color: #ff3f8e;
 }
 
-.post-body .bug-verdict {
+.post-body .bug-verdict,
+.post-body .clam-verdict {
   flex: 1 1 12rem;
   margin: 0;
   font-size: 1rem;
   line-height: 1.4;
 }
 
-.bug-best {
+.bug-best,
+.clam-best {
   color: var(--muted);
 }
 
+.clam {
+  margin: 1.5rem 0 0.4rem;
+  scroll-margin-top: calc(var(--header-h) + 1rem);
+}
+
+.clam-loading {
+  aspect-ratio: 720 / 560;
+  background: #bfe9f2;
+  border-radius: 14px;
+}
+
+.clam-frame {
+  overflow: hidden;
+  background: #bfe9f2;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.clam-tide {
+  min-width: 7.5rem;
+}
+
+.clam-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin: 0 0.7rem 0.7rem;
+}
+
+.clam-play {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+.clam-canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 720 / 450;
+  background: #fff1dc;
+}
+
+.game-full .clam-canvas {
+  cursor: pointer;
+}
+
+.clam-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.clam-coach {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.8rem 0.45rem 0.5rem;
+  border-radius: 12px;
+  background: #2b1d22;
+  color: #fff8f0;
+}
+
+.clam-coach-label {
+  flex: none;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: #ff3f8e;
+  font-family: "Syne", sans-serif;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.clam-coach-text {
+  font-family: "Syne", sans-serif;
+  font-size: 0.98rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.clam-controls {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.clam-control {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  min-width: 0;
+  padding: 0.45rem 0.3rem 0.5rem;
+  border-radius: 12px;
+  background: rgba(255, 248, 240, 0.65);
+  text-align: center;
+  transition:
+    background 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+
+.clam-control svg {
+  width: 1.6rem;
+  height: 1.6rem;
+  color: #1f8fb0;
+}
+
+.clam-control-how {
+  font-family: "Syne", sans-serif;
+  font-size: 0.82rem;
+  font-weight: 800;
+  line-height: 1.15;
+  color: #2b1d22;
+}
+
+.clam-control-what {
+  font-size: 0.74rem;
+  line-height: 1.2;
+  color: var(--muted);
+}
+
+.clam-control.is-next {
+  background: #fff8f0;
+  box-shadow:
+    0 0 0 2px #ff3f8e,
+    0 3px 0 #ff3f8e;
+  transform: translateY(-2px);
+}
+
+.clam-control.is-next svg {
+  color: #ff3f8e;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clam-control {
+    transition: none;
+  }
+
+  .clam-control.is-next {
+    transform: none;
+  }
+}
+
+.clam-pad {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 8.5rem;
+  overflow: hidden;
+  padding-bottom: 0.6rem;
+  border-radius: 14px;
+  background-color: #fff8f0;
+  background-image: radial-gradient(circle, rgba(31, 143, 176, 0.25) 1px, transparent 1.5px);
+  background-size: 16px 16px;
+  box-shadow: inset 0 0 0 2px rgba(31, 143, 176, 0.35);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.clam-pad-hint {
+  font-family: "Syne", sans-serif;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.clam-pad-dot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -1.375rem 0 0 -1.375rem;
+  border: 2px solid #ff3f8e;
+  border-radius: 50%;
+  background: rgba(255, 63, 142, 0.2);
+  opacity: 0;
+  transition: opacity 0.15s;
+  pointer-events: none;
+}
+
+.clam-pad-dot.is-on {
+  opacity: 1;
+}
+
+/* Landscape phones are too short to stack the pad under the beach, so it moves beside it. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .clam.has-pad.game-full {
+    --game-aspect: 2.25;
+    --game-chrome: calc(var(--header-h) + 7rem);
+  }
+
+  .clam.has-pad .clam-body {
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  .clam.has-pad .clam-play {
+    flex: 0 0 68%;
+  }
+
+  .clam.has-pad .clam-side {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .clam.has-pad .clam-control-what {
+    display: none;
+  }
+
+  .clam.has-pad .clam-coach {
+    min-height: 0;
+    padding: 0.35rem 0.5rem;
+  }
+
+  .clam.has-pad .clam-coach-label {
+    display: none;
+  }
+
+  .clam.has-pad .clam-coach-text {
+    font-size: 0.8rem;
+  }
+
+  .clam.has-pad .clam-controls {
+    gap: 0.25rem;
+  }
+
+  .clam.has-pad .clam-control {
+    padding: 0.3rem 0.1rem;
+  }
+
+  .clam.has-pad .clam-control svg {
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+
+  .clam.has-pad .clam-control-how {
+    font-size: 0.62rem;
+  }
+
+  .clam.has-pad .clam-pad {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 6rem;
+  }
+
+  .clam.has-pad .clam-tip {
+    display: none;
+  }
+}
+
 @media (max-width: 720px) {
-  .bug-hud {
+  .bug-hud,
+  .clam-hud {
     padding: 0.5rem 0.55rem 0.45rem;
   }
 
-  .bug-pill {
+  .bug-pill,
+  .clam-pill {
     font-size: 0.92rem;
   }
 
-  .bug-play {
+  .bug-play,
+  .clam-body {
     margin: 0 0.55rem 0.55rem;
   }
 
-  .bug-result {
+  .bug-result,
+  .clam-result {
     flex-direction: column;
     align-items: flex-start;
     gap: 0.45rem;
   }
 
-  .post-body .bug-verdict {
+  .post-body .bug-verdict,
+  .post-body .clam-verdict {
     flex: 0 1 auto;
   }
 
-  .bug-result .bug-button {
+  .bug-result .bug-button,
+  .clam-result .clam-button {
     align-self: stretch;
     margin-top: 0.15rem;
+  }
+
+  .clam-tide {
+    min-width: 0;
   }
 }
 
 @media (max-width: 480px) {
-  .bug-overlay {
+  .bug-overlay,
+  .clam-overlay {
     padding: 0.5rem;
   }
 
-  .bug-card {
+  .bug-card,
+  .clam-card {
     padding: 0.8rem 0.9rem 0.9rem;
   }
 
-  .post-body .bug-card-copy {
+  .post-body .bug-card-copy,
+  .post-body .clam-card-copy {
     margin-bottom: 0.6rem;
     font-size: 0.86rem;
     line-height: 1.35;
+  }
+
+  .clam-coach-text {
+    font-size: 0.88rem;
+  }
+
+  .clam-controls {
+    gap: 0.25rem;
+  }
+
+  .clam-control {
+    padding: 0.4rem 0.15rem 0.45rem;
+  }
+
+  .clam-control svg {
+    width: 1.35rem;
+    height: 1.35rem;
+  }
+
+  .clam-control-how {
+    font-size: 0.7rem;
+  }
+
+  .clam-control-what {
+    font-size: 0.66rem;
   }
 }
 
