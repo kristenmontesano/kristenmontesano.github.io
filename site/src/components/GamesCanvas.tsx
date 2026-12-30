@@ -105,41 +105,27 @@ function bookCover(id: string, title: string, href: string, file: string): Cover
 }
 
 const covers: CoverItem[] = [
-  gameCover(
-    "2364580",
-    "Titanium Court",
-    "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2364580/ec1d62906afd236b57d69e2cf24bd4b80a08ffeb/library_capsule_2x.jpg",
-  ),
+  gameCover("3008740", "Winter Burrow"),
+  gameCover("1989270", "Slay the Princess"),
   gameCover(
     "gta-6",
     "GTA 6",
     `/images/${encodeURIComponent("GTA 6.jpg")}`,
     "https://www.rockstargames.com/VI/",
   ),
-  gameCover(
-    "4019220",
-    "Dressmaker",
-    "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/4019220/6182ce74d95456b557ef361a78866173dc157b58/library_capsule_2x.jpg",
-  ),
-  gameCover("3008740", "Winter Burrow"),
-  gameCover("1989270", "Slay the Princess"),
+  gameCover("1588550", "Cairn"),
+  gameCover("1053710", "The Red Lantern"),
   bookCover(
-    "book-whistler",
-    "Whistler",
-    "https://www.goodreads.com/book/show/242693052-whistler",
-    "Whistler.jpg",
+    "book-poet-empress",
+    "The Poet Empress",
+    "https://www.goodreads.com/book/show/231127166-the-poet-empress",
+    "The Poet Empress.jpg",
   ),
   bookCover(
-    "book-course-of-love",
-    "The Course of Love",
-    "https://www.goodreads.com/book/show/27845690-the-course-of-love",
-    "The Course of Love.jpg",
-  ),
-  bookCover(
-    "book-cleopatra",
-    "Cleopatra",
-    "https://www.goodreads.com/book/show/234943561-cleopatra",
-    "Cleopatra.jpg",
+    "book-novices-of-lerna",
+    "The Novices of Lerna",
+    "https://www.goodreads.com/book/show/192631581-the-novices-of-lerna",
+    "The Novices of Lerna.jpg",
   ),
   bookCover(
     "book-animal-farm",
@@ -148,10 +134,10 @@ const covers: CoverItem[] = [
     "Animal Farm.jpg",
   ),
   bookCover(
-    "book-lincoln-in-the-bardo",
-    "Lincoln in the Bardo",
-    "https://www.goodreads.com/book/show/29906980-lincoln-in-the-bardo",
-    "Lincoln in the Bardo.jpg",
+    "book-whistler",
+    "Whistler",
+    "https://www.goodreads.com/book/show/242693052-whistler",
+    "Whistler.jpg",
   ),
 ];
 function coverById(id: string) {
