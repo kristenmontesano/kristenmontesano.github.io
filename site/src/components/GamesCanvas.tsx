@@ -242,6 +242,21 @@ type PlacedCover = {
   tilt: number;
 };
 
+function headerBottomPx(pixelRatio: number) {
+  const rootSize =
+    parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const header = document.querySelector(".site-header");
+  const headerPx = header?.getBoundingClientRect().height ?? 4.25 * rootSize;
+  return headerPx * pixelRatio;
+}
+
+function coverTop(box: CoverBox & { tilt: number }) {
+  const tilt = Math.abs(box.tilt);
+  const halfH = (box.w / 2) * Math.sin(tilt) + (box.h / 2) * Math.cos(tilt);
+  const shadow = Math.max(12, box.w * 0.04);
+  return box.y + box.h / 2 - halfH - shadow;
+}
+
 function paintCollage(
   target: HTMLCanvasElement,
   images: LoadedCover[],
@@ -255,18 +270,25 @@ function paintCollage(
       0,
     ) / images.length;
   const margin = Math.min(target.width, target.height) * 0.02;
+  const gap = Math.max(8 * pixelRatio, margin);
+  const topLimit = headerBottomPx(pixelRatio) + gap;
   const boxes = layoutEqual(
     target.width - margin * 2,
-    target.height - margin * 2,
+    Math.max(1, target.height - topLimit - margin),
     images.length,
     aspect,
   ).map((box, index) => ({
     x: box.x + margin,
-    y: box.y + margin,
+    y: box.y + topLimit,
     w: box.w,
     h: box.h,
     tilt: COVER_TILT[index % COVER_TILT.length],
   }));
+  const minTop = Math.min(...boxes.map(coverTop));
+  if (minTop < topLimit) {
+    const shift = topLimit - minTop;
+    for (const box of boxes) box.y += shift;
+  }
   context.fillStyle = "#eceae3";
   context.fillRect(0, 0, target.width, target.height);
   const placed = shuffledCovers(images).map((item, index) => {
@@ -299,17 +321,12 @@ function drawTapedTitle(
   target: HTMLCanvasElement,
   pixelRatio: number,
 ) {
-  const rootSize =
-    parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  const header = document.querySelector(".site-header");
-  const headerPx = header?.getBoundingClientRect().height ?? 4.25 * rootSize;
-  const top = headerPx * pixelRatio + rootSize * pixelRatio * 0.35;
   const lines = [
     "Games and books I've",
     "engaged with lately",
   ];
   const maxLine = target.width * 0.78;
-  let fontSize = Math.min(target.height * 0.055, target.width * 0.048);
+  let fontSize = Math.min(target.height * 0.048, target.width * 0.042);
   context.font = `600 ${fontSize}px Caveat, Fraunces, serif`;
   while (
     Math.max(...lines.map((line) => context.measureText(line).width)) >
@@ -327,7 +344,7 @@ function drawTapedTitle(
   const paperH = fontSize * 1.15 + lineGap * (lines.length - 1) + fontSize * 0.7;
   const tapeH = fontSize * 0.42;
   const centerX = target.width / 2;
-  const centerY = top + tapeH + paperH * 0.62;
+  const centerY = target.height * 0.42;
 
   context.save();
   context.translate(centerX, centerY);
